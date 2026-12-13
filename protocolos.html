@@ -73,6 +73,8 @@ function leerCamposDePagina() {
   var radiosUmbral = document.getElementsByName('u_' + pagina);
   for (var k = 0; k < radiosUmbral.length; k++) { if (radiosUmbral[k].checked) entrada.umbral = radiosUmbral[k].value; }
   entrada.comentario_adicional = document.getElementById('extra_' + pagina).value;
+  var sugerencias = document.getElementById('sugerencias_generales');
+  if (sugerencias) respuestas.sugerencias_protocolos = sugerencias.value;
 }
 
 function pintarPagina() {
@@ -109,6 +111,9 @@ function pintarPagina() {
   html += '<label>¿Falta alguna categoría clínica relevante, o sobra alguna de las de arriba? (opcional)</label>';
   html += '<textarea id="extra_' + pagina + '" rows="2">' + escapeHtml(entrada.comentario_adicional) + '</textarea>';
   html += '</div></div>';
+
+  html += '<div class="tarjeta"><label>¿Echas en falta algún otro protocolo de intervención en este catálogo, y por qué? <span class="aviso">(opcional, aplica a todo el cuestionario, no solo a esta página — solo hace falta responder una vez)</span></label>';
+  html += '<textarea id="sugerencias_generales" rows="3">' + escapeHtml(respuestas.sugerencias_protocolos) + '</textarea></div>';
 
   document.getElementById('zona-formulario').innerHTML = html;
   document.getElementById('contador-pagina').textContent =
