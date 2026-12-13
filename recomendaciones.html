@@ -12,20 +12,17 @@
 <p class="aviso" id="aviso-estado">Todo es opcional — responde solo lo que te parezca relevante.</p>
 
 <div class="tarjeta" id="zona-formulario">
-  <label for="p1">1. ¿Añadirías algún indicador clínico que no esté en el catálogo? ¿En qué categoría encajaría?</label>
-  <textarea id="p1" rows="3"></textarea>
+  <label for="p1">1. ¿Qué indicador clínico, categoría, marco teórico o protocolo de intervención añadirías, cambiarías o quitarías del catálogo actual, y por qué?</label>
+  <textarea id="p1" rows="4"></textarea>
 
-  <label for="p2">2. ¿Añadirías alguna categoría clínica nueva, aparte de las 8 actuales (cognitivo, conductual, emocional, motivacional, relacional, riesgo/seguridad, somático, trauma)?</label>
+  <label for="p2">2. ¿Agruparías de otra forma alguno de los indicadores actuales (cambiarlo de categoría, fusionarlo con otro, dividirlo en varios)?</label>
   <textarea id="p2" rows="3"></textarea>
 
-  <label for="p3">3. ¿Agruparías de otra forma alguno de los indicadores actuales (cambiarlo de categoría, fusionarlo con otro, dividirlo en varios)?</label>
+  <label for="p3">3. En términos de fiabilidad y seguridad clínica, ¿qué te preocupa de este enfoque?</label>
   <textarea id="p3" rows="3"></textarea>
 
-  <label for="p4">4. En términos de fiabilidad y seguridad clínica, ¿qué te preocupa de este enfoque?</label>
+  <label for="p4">4. Cualquier otro comentario general.</label>
   <textarea id="p4" rows="3"></textarea>
-
-  <label for="p5">5. Cualquier otro comentario general.</label>
-  <textarea id="p5" rows="3"></textarea>
 </div>
 
 <div id="zona-botones" class="tarjeta">
@@ -40,7 +37,7 @@
 <script src="js/session.js"></script>
 <script>
 var codigo = requerirSesion();
-var PREGUNTAS = ['p1', 'p2', 'p3', 'p4', 'p5'];
+var PREGUNTAS = ['p1', 'p2', 'p3', 'p4'];
 var estado = 'borrador';
 
 function leerCampos() {
