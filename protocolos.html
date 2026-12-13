@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario — Pesos de los protocolos de intervención</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<p><a href="menu.html">&larr; Volver al menú</a></p>
+<h1>Pesos de los protocolos de intervención</h1>
+<p class="aviso" id="aviso-estado"></p>
+<p class="aviso" id="contador-pagina"></p>
+
+<div id="zona-formulario"></div>
+
+<div id="zona-botones" class="tarjeta">
+  <button class="btn-secundario" id="btn-anterior">&larr; Protocolo anterior</button>
+  <button class="btn-secundario" id="btn-siguiente">Siguiente protocolo &rarr;</button>
+  <br>
+  <button class="btn-peligro" id="btn-limpiar">Limpiar esta página</button>
+  <button class="btn-secundario" id="btn-guardar">Guardar borrador</button>
+  <button class="btn-primario" id="btn-enviar">Enviar validación final</button>
+  <div class="error" id="error-envio"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/session.js"></script>
+<script src="js/data-protocolos.js"></script>
+<script>
+var codigo = requerirSesion();
+var respuestas = {}; // { [protoIndex]: { categorias: {nombre: {valoracion, comentario}}, umbral, comentario_adicional } }
+var estado = 'borrador';
+var pagina = 0;
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function entradaProto(i) {
+  if (!respuestas[i]) respuestas[i] = { categorias: {}, umbral: '', comentario_adicional: '' };
+  return respuestas[i];
+}
+
+function protocoloCompleto(i) {
+  var entrada = respuestas[i];
+  if (!entrada || !entrada.umbral) return false;
+  var proto = PROTOCOLOS[i];
+  for (var j = 0; j < proto.categorias.length; j++) {
+    var c = entrada.categorias[proto.categorias[j].nombre];
+    if (!c || !c.valoracion) return false;
+  }
+  return true;
+}
+
+function totalCompletos() {
+  var n = 0;
+  for (var i = 0; i < PROTOCOLOS.length; i++) { if (protocoloCompleto(i)) n++; }
+  return n;
+}
+
+function leerCamposDePagina() {
+  var proto = PROTOCOLOS[pagina];
+  var entrada = entradaProto(pagina);
+  proto.categorias.forEach(function (cat) {
+    var radios = document.getElementsByName('v_' + pagina + '_' + cat.nombre);
+    var valor = '';
+    for (var i = 0; i < radios.length; i++) { if (radios[i].checked) valor = radios[i].value; }
+    var comentario = document.getElementById('c_' + pagina + '_' + cat.nombre).value;
+    entrada.categorias[cat.nombre] = { valoracion: valor, comentario: comentario };
+  });
+  var radiosUmbral = document.getElementsByName('u_' + pagina);
+  for (var k = 0; k < radiosUmbral.length; k++) { if (radiosUmbral[k].checked) entrada.umbral = radiosUmbral[k].value; }
+  entrada.comentario_adicional = document.getElementById('extra_' + pagina).value;
+}
+
+function pintarPagina() {
+  var proto = PROTOCOLOS[pagina];
+  var entrada = entradaProto(pagina);
+  var html = '<div class="tarjeta"><h2>' + proto.nombre + '</h2>';
+  html += '<p class="aviso">' + proto.descripcion + '</p>';
+  html += '<p class="aviso">Fuente: ' + proto.fuente + '</p>';
+  if (proto.proxyNota) {
+    html += '<p class="error" style="color:#92400e;background:#fef3c7;padding:10px;border-radius:8px">' + proto.proxyNota + '</p>';
+  }
+  proto.categorias.forEach(function (cat) {
+    var actual = entrada.categorias[cat.nombre] || {};
+    var detalle = cat.indicadores.map(function (ind) {
+      return '- ' + ind.clave + ' (' + ind.peso + '%): ' + ind.nota;
+    }).join('<br>');
+    html += '<div style="margin-top:20px;border-top:1px solid #eee;padding-top:12px">';
+    html += '<label>Categoría "' + cat.nombre + '" — peso combinado: ' + cat.pesoTotal + '%. ¿Te parece adecuado?</label>';
+    html += '<p class="aviso">Compuesta por:<br>' + detalle + '</p>';
+    VALORACION_PESO.forEach(function (op) {
+      var checked = actual.valoracion === op ? 'checked' : '';
+      html += '<label style="font-weight:normal"><input type="radio" name="v_' + pagina + '_' + cat.nombre + '" value="' + escapeHtml(op) + '" ' + checked + '> ' + op + '</label>';
+    });
+    html += '<label>Comentario / peso sugerido (opcional)</label>';
+    html += '<textarea id="c_' + pagina + '_' + cat.nombre + '" rows="2">' + escapeHtml(actual.comentario) + '</textarea>';
+    html += '</div>';
+  });
+  html += '<div style="margin-top:20px;border-top:1px solid #eee;padding-top:12px">';
+  html += '<label>Umbral de presencia de este protocolo: 10% — un indicador solo cuenta como "presente" si su valor en el gemelo supera este umbral. ¿Te parece adecuado?</label>';
+  VALORACION_UMBRAL.forEach(function (op) {
+    var checked = entrada.umbral === op ? 'checked' : '';
+    html += '<label style="font-weight:normal"><input type="radio" name="u_' + pagina + '" value="' + escapeHtml(op) + '" ' + checked + '> ' + op + '</label>';
+  });
+  html += '<label>¿Falta alguna categoría clínica relevante, o sobra alguna de las de arriba? (opcional)</label>';
+  html += '<textarea id="extra_' + pagina + '" rows="2">' + escapeHtml(entrada.comentario_adicional) + '</textarea>';
+  html += '</div></div>';
+
+  document.getElementById('zona-formulario').innerHTML = html;
+  document.getElementById('contador-pagina').textContent =
+    'Protocolo ' + (pagina + 1) + ' de ' + PROTOCOLOS.length + ' — ' +
+    totalCompletos() + ' / ' + PROTOCOLOS.length + ' protocolos completos';
+  document.getElementById('btn-anterior').disabled = pagina === 0;
+  document.getElementById('btn-siguiente').disabled = pagina === PROTOCOLOS.length - 1;
+}
+
+function irAPagina(n) {
+  leerCamposDePagina();
+  pagina = n;
+  pintarPagina();
+}
+
+function bloquearFormulario() {
+  document.getElementById('aviso-estado').textContent = 'Ya enviaste esta validación — queda bloqueada para consulta, no se puede editar.';
+  document.getElementById('zona-botones').classList.add('bloqueado');
+}
+
+function cargar() {
+  if (!codigo) return;
+  obtenerFormulario(codigo, 'protocolos').then(function (datos) {
+    if (datos) {
+      respuestas = datos.respuestas || {};
+      estado = datos.estado || 'borrador';
+    }
+    pintarPagina();
+    if (estado === 'enviado') bloquearFormulario();
+  });
+}
+
+document.getElementById('btn-anterior').addEventListener('click', function () { if (pagina > 0) irAPagina(pagina - 1); });
+document.getElementById('btn-siguiente').addEventListener('click', function () { if (pagina < PROTOCOLOS.length - 1) irAPagina(pagina + 1); });
+
+document.getElementById('btn-limpiar').addEventListener('click', function () {
+  if (!confirm('¿Borrar las respuestas de este protocolo (' + PROTOCOLOS[pagina].nombre + ')? No afecta a los demás.')) return;
+  delete respuestas[pagina];
+  pintarPagina();
+  guardarBorrador(codigo, 'protocolos', respuestas);
+});
+
+document.getElementById('btn-guardar').addEventListener('click', function () {
+  leerCamposDePagina();
+  guardarBorrador(codigo, 'protocolos', respuestas).then(function () {
+    pintarPagina();
+  });
+});
+
+document.getElementById('btn-enviar').addEventListener('click', function () {
+  leerCamposDePagina();
+  var err = document.getElementById('error-envio');
+  err.textContent = '';
+  var faltan = PROTOCOLOS.length - totalCompletos();
+  if (faltan > 0) {
+    err.textContent = 'Te faltan ' + faltan + ' protocolo(s) por completar del todo (todas las categorías + el umbral) antes de poder enviar.';
+    return;
+  }
+  if (!confirm('Vas a enviar tu validación final. Una vez enviada, NO podrás modificar tus respuestas. ¿Continuar?')) return;
+  enviarFormulario(codigo, 'protocolos', respuestas).then(function () {
+    estado = 'enviado';
+    bloquearFormulario();
+  });
+});
+
+cargar();
+</script>
+</body>
+</html>
