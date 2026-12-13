@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de validación — Your Silent Words</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<h1>Panel de validación por expertos</h1>
+<p class="aviso">Your Silent Words — Fase 0. Introduce el código que te hemos enviado.</p>
+
+<div class="tarjeta">
+  <form id="form-codigo">
+    <label for="codigo">Código de acceso</label>
+    <input type="text" id="codigo" autocomplete="off" required>
+    <div class="error" id="error-codigo"></div>
+    <button type="submit" class="btn-primario">Entrar</button>
+  </form>
+</div>
+
+<div class="tarjeta oculto" id="tarjeta-perfil">
+  <h2>Primera vez — dinos quién eres</h2>
+  <form id="form-perfil">
+    <label for="username">Nombre de usuario</label>
+    <input type="text" id="username" required>
+    <label for="colegiado">Número de colegiado <span class="aviso">(opcional)</span></label>
+    <input type="text" id="colegiado">
+    <div class="error" id="error-perfil"></div>
+    <button type="submit" class="btn-primario">Continuar</button>
+  </form>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/session.js"></script>
+<script>
+var codigoActual = null;
+
+document.getElementById('form-codigo').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var codigo = document.getElementById('codigo').value.trim().toUpperCase();
+  var err = document.getElementById('error-codigo');
+  err.textContent = '';
+  if (!codigo) return;
+
+  codigoValido(codigo).then(function (valido) {
+    if (!valido) {
+      err.textContent = 'Código no reconocido. Revisa que lo hayas copiado bien.';
+      return;
+    }
+    codigoActual = codigo;
+    return obtenerPerfil(codigo).then(function (perfil) {
+      if (perfil && perfil.username) {
+        guardarSesion(codigo);
+        window.location.href = 'menu.html';
+      } else {
+        document.querySelector('.tarjeta').classList.add('oculto');
+        document.getElementById('tarjeta-perfil').classList.remove('oculto');
+      }
+    });
+  }).catch(function () {
+    err.textContent = 'No se pudo comprobar el código ahora mismo. Inténtalo de nuevo.';
+  });
+});
+
+document.getElementById('form-perfil').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var username = document.getElementById('username').value.trim();
+  var colegiado = document.getElementById('colegiado').value.trim();
+  var err = document.getElementById('error-perfil');
+  err.textContent = '';
+  if (!username) return;
+
+  guardarPerfil(codigoActual, {
+    username: username,
+    numero_colegiado: colegiado || null,
+    creado_en: Date.now()
+  }).then(function () {
+    guardarSesion(codigoActual);
+    window.location.href = 'menu.html';
+  }).catch(function () {
+    err.textContent = 'No se pudo guardar. Inténtalo de nuevo.';
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Panel de validación</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<h1>Generador de códigos</h1>
+<p class="aviso">Uso interno — no compartas esta página, solo los códigos que genera.</p>
+
+<div class="tarjeta">
+  <button class="btn-primario" id="btn-generar">Generar código nuevo</button>
+</div>
+
+<div class="tarjeta">
+  <h2>Códigos generados en esta sesión</h2>
+  <ul id="lista-codigos"></ul>
+  <p class="aviso">Esta lista es solo un recordatorio local de esta pestaña — si la cierras, los códigos siguen siendo válidos en la base de datos, simplemente dejarías de verlos aquí.</p>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script>
+document.getElementById('btn-generar').addEventListener('click', function () {
+  var boton = this;
+  boton.disabled = true;
+  generarCodigo().then(function (codigo) {
+    var li = document.createElement('li');
+    li.textContent = codigo;
+    document.getElementById('lista-codigos').prepend(li);
+  }).catch(function () {
+    alert('No se pudo generar el código. Inténtalo de nuevo.');
+  }).then(function () {
+    boton.disabled = false;
+  });
+});
+</script>
+</body>
+</html>

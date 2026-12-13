@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de validación — Menú</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<h1>Hola, <span id="nombre-usuario">...</span></h1>
+<p class="aviso">Puedes rellenar los formularios en varias veces — el progreso se guarda solo.</p>
+
+<div class="tarjeta">
+  <a class="menu-item" href="indicadores.html">
+    Formulario 1 — Horizonte temporal de los indicadores
+    <span class="estado-badge" id="estado-indicadores">...</span>
+  </a>
+  <a class="menu-item" href="protocolos.html">
+    Formulario 2 — Pesos de los protocolos de intervención
+    <span class="estado-badge" id="estado-protocolos">...</span>
+  </a>
+</div>
+
+<button class="btn-secundario" id="btn-salir">Cerrar sesión</button>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/session.js"></script>
+<script>
+var codigo = requerirSesion();
+if (codigo) {
+  obtenerPerfil(codigo).then(function (perfil) {
+    document.getElementById('nombre-usuario').textContent = (perfil && perfil.username) || codigo;
+  });
+
+  function pintarEstado(section, elId) {
+    obtenerFormulario(codigo, section).then(function (datos) {
+      var el = document.getElementById(elId);
+      var estado = (datos && datos.estado) || 'sin empezar';
+      el.textContent = estado;
+      el.className = 'estado-badge ' + (estado === 'enviado' ? 'estado-enviado' : estado === 'borrador' ? 'estado-borrador' : '');
+    });
+  }
+  pintarEstado('indicadores', 'estado-indicadores');
+  pintarEstado('protocolos', 'estado-protocolos');
+}
+
+document.getElementById('btn-salir').addEventListener('click', cerrarSesion);
+</script>
+</body>
+</html>
