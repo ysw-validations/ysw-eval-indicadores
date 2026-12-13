@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario — Horizontes temporales de indicadores</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<p><a href="menu.html">&larr; Volver al menú</a></p>
+<h1>Horizonte temporal de los indicadores</h1>
+<p class="aviso" id="aviso-estado"></p>
+<p class="aviso" id="contador-pagina"></p>
+
+<div id="zona-formulario"></div>
+
+<div id="zona-botones" class="tarjeta">
+  <button class="btn-secundario" id="btn-anterior">&larr; Marco anterior</button>
+  <button class="btn-secundario" id="btn-siguiente">Siguiente marco &rarr;</button>
+  <br>
+  <button class="btn-peligro" id="btn-limpiar">Limpiar esta página</button>
+  <button class="btn-secundario" id="btn-guardar">Guardar borrador</button>
+  <button class="btn-primario" id="btn-enviar">Enviar validación final</button>
+  <div class="error" id="error-envio"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/session.js"></script>
+<script src="js/data-indicadores.js"></script>
+<script>
+var codigo = requerirSesion();
+var respuestas = {};
+var estado = 'borrador';
+var pagina = 0;
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function totalIndicadores() {
+  var n = 0;
+  FRAMEWORKS_INDICADORES.forEach(function (fw) { n += fw.indicadores.length; });
+  return n;
+}
+
+function indicadoresRespondidos() {
+  return Object.keys(respuestas).filter(function (k) { return respuestas[k] && respuestas[k].horizonte; }).length;
+}
+
+function leerCamposDePagina() {
+  var fw = FRAMEWORKS_INDICADORES[pagina];
+  fw.indicadores.forEach(function (ind) {
+    var radios = document.getElementsByName('h_' + ind.clave);
+    var valor = '';
+    for (var i = 0; i < radios.length; i++) { if (radios[i].checked) valor = radios[i].value; }
+    var comentario = document.getElementById('c_' + ind.clave).value;
+    if (valor || comentario) {
+      respuestas[ind.clave] = { horizonte: valor || '', comentario: comentario || '' };
+    }
+  });
+}
+
+function pintarPagina() {
+  var fw = FRAMEWORKS_INDICADORES[pagina];
+  var html = '<div class="tarjeta"><h2>' + fw.nombre + '</h2><p class="aviso">' + fw.ayuda + '</p>';
+  fw.indicadores.forEach(function (ind) {
+    var actual = respuestas[ind.clave] || {};
+    html += '<div style="margin-top:20px;border-top:1px solid #eee;padding-top:12px">';
+    html += '<label>' + ind.clave + ' — ¿qué horizonte temporal le corresponde?</label>';
+    html += '<p class="aviso">Sugerencia tentativa: <strong>' + ind.sugerido + '</strong>. ' + ind.nota + '</p>';
+    ESCALA_HORIZONTE.forEach(function (op) {
+      var checked = actual.horizonte === op.valor ? 'checked' : '';
+      html += '<label style="font-weight:normal"><input type="radio" name="h_' + ind.clave + '" value="' + op.valor + '" ' + checked + '> ' + op.etiqueta + '</label>';
+    });
+    html += '<label>Comentario / justificación (opcional)</label>';
+    html += '<textarea id="c_' + ind.clave + '" rows="2">' + escapeHtml(actual.comentario) + '</textarea>';
+    html += '</div>';
+  });
+  html += '</div>';
+  document.getElementById('zona-formulario').innerHTML = html;
+  document.getElementById('contador-pagina').textContent =
+    'Marco ' + (pagina + 1) + ' de ' + FRAMEWORKS_INDICADORES.length + ' — ' +
+    indicadoresRespondidos() + ' / ' + totalIndicadores() + ' indicadores respondidos en total';
+  document.getElementById('btn-anterior').disabled = pagina === 0;
+  document.getElementById('btn-siguiente').disabled = pagina === FRAMEWORKS_INDICADORES.length - 1;
+}
+
+function irAPagina(n) {
+  leerCamposDePagina();
+  pagina = n;
+  pintarPagina();
+}
+
+function bloquearFormulario() {
+  document.getElementById('aviso-estado').textContent = 'Ya enviaste esta validación — queda bloqueada para consulta, no se puede editar.';
+  document.getElementById('zona-botones').classList.add('bloqueado');
+}
+
+function cargar() {
+  if (!codigo) return;
+  obtenerFormulario(codigo, 'indicadores').then(function (datos) {
+    if (datos) {
+      respuestas = datos.respuestas || {};
+      estado = datos.estado || 'borrador';
+    }
+    pintarPagina();
+    if (estado === 'enviado') bloquearFormulario();
+  });
+}
+
+document.getElementById('btn-anterior').addEventListener('click', function () { if (pagina > 0) irAPagina(pagina - 1); });
+document.getElementById('btn-siguiente').addEventListener('click', function () { if (pagina < FRAMEWORKS_INDICADORES.length - 1) irAPagina(pagina + 1); });
+
+document.getElementById('btn-limpiar').addEventListener('click', function () {
+  if (!confirm('¿Borrar las respuestas de este marco (' + FRAMEWORKS_INDICADORES[pagina].nombre + ')? No afecta a las demás páginas.')) return;
+  FRAMEWORKS_INDICADORES[pagina].indicadores.forEach(function (ind) { delete respuestas[ind.clave]; });
+  pintarPagina();
+  guardarBorrador(codigo, 'indicadores', respuestas);
+});
+
+document.getElementById('btn-guardar').addEventListener('click', function () {
+  leerCamposDePagina();
+  guardarBorrador(codigo, 'indicadores', respuestas).then(function () {
+    pintarPagina();
+  });
+});
+
+document.getElementById('btn-enviar').addEventListener('click', function () {
+  leerCamposDePagina();
+  var err = document.getElementById('error-envio');
+  err.textContent = '';
+  var faltan = totalIndicadores() - indicadoresRespondidos();
+  if (faltan > 0) {
+    err.textContent = 'Te faltan ' + faltan + ' indicadores por responder en total (en cualquier marco) antes de poder enviar.';
+    return;
+  }
+  if (!confirm('Vas a enviar tu validación final. Una vez enviada, NO podrás modificar tus respuestas. ¿Continuar?')) return;
+  enviarFormulario(codigo, 'indicadores', respuestas).then(function () {
+    estado = 'enviado';
+    bloquearFormulario();
+  });
+});
+
+cargar();
+</script>
+</body>
+</html>
