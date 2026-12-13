@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario — Recomendaciones abiertas</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<p><a href="menu.html">&larr; Volver al menú</a></p>
+<h1>Recomendaciones abiertas</h1>
+<p class="aviso" id="aviso-estado">Todo es opcional — responde solo lo que te parezca relevante.</p>
+
+<div class="tarjeta" id="zona-formulario">
+  <label for="p1">1. ¿Añadirías algún indicador clínico que no esté en el catálogo? ¿En qué categoría encajaría?</label>
+  <textarea id="p1" rows="3"></textarea>
+
+  <label for="p2">2. ¿Añadirías alguna categoría clínica nueva, aparte de las 8 actuales (cognitivo, conductual, emocional, motivacional, relacional, riesgo/seguridad, somático, trauma)?</label>
+  <textarea id="p2" rows="3"></textarea>
+
+  <label for="p3">3. ¿Agruparías de otra forma alguno de los indicadores actuales (cambiarlo de categoría, fusionarlo con otro, dividirlo en varios)?</label>
+  <textarea id="p3" rows="3"></textarea>
+
+  <label for="p4">4. En términos de fiabilidad y seguridad clínica, ¿qué te preocupa de este enfoque?</label>
+  <textarea id="p4" rows="3"></textarea>
+
+  <label for="p5">5. Cualquier otro comentario general.</label>
+  <textarea id="p5" rows="3"></textarea>
+</div>
+
+<div id="zona-botones" class="tarjeta">
+  <button class="btn-peligro" id="btn-limpiar">Limpiar todo</button>
+  <button class="btn-secundario" id="btn-guardar">Guardar borrador</button>
+  <button class="btn-primario" id="btn-enviar">Enviar validación final</button>
+  <div class="error" id="error-envio"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/session.js"></script>
+<script>
+var codigo = requerirSesion();
+var PREGUNTAS = ['p1', 'p2', 'p3', 'p4', 'p5'];
+var estado = 'borrador';
+
+function leerCampos() {
+  var respuestas = {};
+  PREGUNTAS.forEach(function (id) {
+    respuestas[id] = document.getElementById(id).value;
+  });
+  return respuestas;
+}
+
+function pintarCampos(respuestas) {
+  PREGUNTAS.forEach(function (id) {
+    document.getElementById(id).value = (respuestas && respuestas[id]) || '';
+  });
+}
+
+function bloquearFormulario() {
+  document.getElementById('aviso-estado').textContent = 'Ya enviaste esta validación — queda bloqueada para consulta, no se puede editar.';
+  document.getElementById('zona-botones').classList.add('bloqueado');
+  document.getElementById('zona-formulario').classList.add('bloqueado');
+}
+
+function cargar() {
+  if (!codigo) return;
+  obtenerFormulario(codigo, 'recomendaciones').then(function (datos) {
+    if (datos) {
+      pintarCampos(datos.respuestas);
+      estado = datos.estado || 'borrador';
+    }
+    if (estado === 'enviado') bloquearFormulario();
+  });
+}
+
+document.getElementById('btn-limpiar').addEventListener('click', function () {
+  if (!confirm('¿Borrar todas las respuestas de esta página?')) return;
+  pintarCampos({});
+  guardarBorrador(codigo, 'recomendaciones', {});
+});
+
+document.getElementById('btn-guardar').addEventListener('click', function () {
+  guardarBorrador(codigo, 'recomendaciones', leerCampos());
+});
+
+document.getElementById('btn-enviar').addEventListener('click', function () {
+  if (!confirm('Vas a enviar tu validación final. Una vez enviada, NO podrás modificar tus respuestas. ¿Continuar?')) return;
+  enviarFormulario(codigo, 'recomendaciones', leerCampos()).then(function () {
+    estado = 'enviado';
+    bloquearFormulario();
+  });
+});
+
+cargar();
+</script>
+</body>
+</html>

@@ -39,6 +39,19 @@
   </a>
 </div>
 
+<div class="tarjeta">
+  <h2 style="margin-top:0">Formulario 3 — Recomendaciones abiertas</h2>
+  <p class="aviso">
+    Preguntas de texto libre, todas opcionales: indicadores o categorías que
+    añadirías, cómo agruparías algo de otra forma, y qué te preocupa en
+    términos de fiabilidad y seguridad clínica.
+  </p>
+  <a class="menu-item" href="recomendaciones.html">
+    Ir al formulario 3
+    <span class="estado-badge" id="estado-recomendaciones">...</span>
+  </a>
+</div>
+
 <button class="btn-secundario" id="btn-salir">Cerrar sesión</button>
 
 <script src="js/config.js"></script>
@@ -61,6 +74,7 @@ if (codigo) {
   }
   pintarEstado('indicadores', 'estado-indicadores');
   pintarEstado('protocolos', 'estado-protocolos');
+  pintarEstado('recomendaciones', 'estado-recomendaciones');
 }
 
 document.getElementById('btn-salir').addEventListener('click', cerrarSesion);
