@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "codigos_validos": {
+      "$codigo": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isBoolean()"
+      }
+    },
+    "profesionales": {
+      ".read": true,
+      "$codigo": {
+        ".write": "root.child('codigos_validos').child($codigo).val() === true"
+      }
+    }
+  }
+}
